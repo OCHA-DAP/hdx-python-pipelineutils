@@ -100,8 +100,8 @@ def complete_admins(
                         is_legacy = admins[i].get_pcode_from_legacy(
                             countryiso3, adm_code
                         )
-                        warntype = "converted" if is_legacy else "length"
-                        warnings.append(f"PCode {warntype} {adm_code}->{adj_adm_code}")
+                        if not is_legacy:
+                            warnings.append(f"PCode length {adm_code}->{adj_adm_code}")
                         adm_code = adj_adm_code
                     else:
                         adm_code = check_unknown_pcode(adm_code, pcode)

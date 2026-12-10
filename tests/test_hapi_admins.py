@@ -240,10 +240,7 @@ class TestAdmins:
         assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == [
-            "PCode converted AF0102->AFG.001.002",
-            "PCode converted AF01->AFG.001",
-        ]
+        assert warnings == []
 
         # Legacy parent code scopes the name lookup of the child
         provider_adm_names = ["Kabul", "Qarabagh"]
@@ -255,7 +252,7 @@ class TestAdmins:
         assert adm_codes == ["AFG.001", "AFG.001.014"]
         assert adm_names == ["Kabul", "Qarabagh"]
         assert adm_level == 2
-        assert warnings == ["PCode converted AF01->AFG.001"]
+        assert warnings == []
 
     def test_complete_admins_legacy_parent_mismatch(self, configuration):
         countryiso3 = "SOM"
@@ -279,8 +276,6 @@ class TestAdmins:
         assert adm_names == ["Bay", "Baydhaba"]
         assert adm_level == 2
         assert warnings == [
-            "PCode converted SO2401->SOM.014.001",
-            "PCode converted SO25->SOM.015",
             "PCode mismatch SOM.015->SOM.014 (parent)",
         ]
 
@@ -306,7 +301,6 @@ class TestAdmins:
         assert adm_names == ["Yobe", "Nguru"]
         assert adm_level == 2
         assert warnings == [
-            "PCode converted NG036013->NGA.036.013",
             "PCode length NGA008->NGA.008",
             "PCode mismatch NGA.008->NGA.036 (parent)",
         ]
