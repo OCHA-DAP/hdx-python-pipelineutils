@@ -279,6 +279,55 @@ class TestAdmins:
             "PCode mismatch SOM.015->SOM.014 (parent)",
         ]
 
+    def test_complete_admins_legacy_wrong_parent_code(self, configuration):
+        # The legacy admin2 code gives the parent, so the name is looked up
+        # under the right parent although the admin1 code is wrong
+        cases = [
+            (
+                "MLI",
+                ["Tombouctou", "Diré"],
+                ["ML11", "ML0603"],
+                ["MLI.006", "MLI.006.003"],
+                ["PCode mismatch MLI.011->MLI.006 (parent)"],
+            ),
+            (
+                "MOZ",
+                ["Cabo Delgado", "Palma"],
+                ["MZ01", "MZ0202"],
+                ["MOZ.002", "MOZ.002.002"],
+                [
+                    "PCode mismatch MOZ.002.002 != Palma",
+                    "PCode mismatch MOZ.001->MOZ.002 (parent)",
+                ],
+            ),
+            (
+                "SOM",
+                ["Middle Shabelle", "Heliwa"],
+                ["SO21", "SO2209"],
+                ["SOM.012", "SOM.012.009"],
+                [
+                    "PCode mismatch SOM.012.009 != Heliwa",
+                    "PCode mismatch SOM.011->SOM.012 (parent)",
+                ],
+            ),
+        ]
+        reader = Read.get_reader("hdx")
+        for countryiso3, names, codes, expected_codes, expected_warnings in cases:
+            admins = []
+            for i in range(2):
+                admin = AdminLevel(admin_level=i + 1, retriever=reader)
+                admin.setup_from_url(countryiso3s=(countryiso3,))
+                admin.load_legacy_pcodes()
+                admin.load_legacy_pcode_formats()
+                admins.append(admin)
+            adm_codes = list(codes)
+            adm_names = ["", ""]
+            _, warnings = complete_admins(
+                admins, countryiso3, list(names), adm_codes, adm_names
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
     def test_complete_admins_length_parent_mismatch(self, configuration):
         countryiso3 = "NGA"
         admins = []

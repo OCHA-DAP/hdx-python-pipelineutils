@@ -67,7 +67,9 @@ def complete_admins(
 
     for i, provider_adm_name in reversed(list(enumerate(provider_adm_names))):
         adm_code = adm_codes[i]
-        parent = admins[i].pcode_to_parent.get(adm_code)
+        parent = admins[i].pcode_to_parent.get(
+            get_current_pcode(i, adm_code) or adm_code
+        )
         if not parent and i > 0:
             parent = (
                 get_current_pcode(i - 1, adm_codes[i - 1])
