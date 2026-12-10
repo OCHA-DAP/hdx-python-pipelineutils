@@ -257,6 +257,60 @@ class TestAdmins:
         assert adm_level == 2
         assert warnings == ["PCode converted AF01->AFG.001"]
 
+    def test_complete_admins_legacy_parent_mismatch(self, configuration):
+        countryiso3 = "SOM"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+
+        # Legacy admin2 SO2401 (Baydhaba) is in SO24 (Bay), not SO25 (Bakool)
+        provider_adm_names = ["Bakool", "Baydhaba"]
+        adm_codes = ["SO25", "SO2401"]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["SOM.014", "SOM.014.001"]
+        assert adm_names == ["Bay", "Baydhaba"]
+        assert adm_level == 2
+        assert warnings == [
+            "PCode converted SO2401->SOM.014.001",
+            "PCode converted SO25->SOM.015",
+            "PCode mismatch SOM.015->SOM.014 (parent)",
+        ]
+
+    def test_complete_admins_length_parent_mismatch(self, configuration):
+        countryiso3 = "NGA"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+
+        # NG036013 (Nguru) is in NG036 (Yobe), not NGA008 (Borno)
+        provider_adm_names = ["Borno", "Nguru"]
+        adm_codes = ["NGA008", "NG036013"]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["NGA.036", "NGA.036.013"]
+        assert adm_names == ["Yobe", "Nguru"]
+        assert adm_level == 2
+        assert warnings == [
+            "PCode converted NG036013->NGA.036.013",
+            "PCode length NGA008->NGA.008",
+            "PCode mismatch NGA.008->NGA.036 (parent)",
+        ]
+
     def test_pad_admins(self):
         provider_adm_names = ["Kabul", "Paghman"]
         adm_codes = ["AF01", "AF0102"]

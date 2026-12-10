@@ -107,7 +107,7 @@ def complete_admins(
                         adm_code = check_unknown_pcode(adm_code, pcode)
                 else:
                     adm_code = check_unknown_pcode(adm_code, pcode)
-            elif pcode and adm_code != pcode:
+            if pcode and adm_code != pcode:
                 if child:
                     warnings.append(f"PCode mismatch {adm_code}->{pcode} ({warntxt})")
                     adm_code = pcode
