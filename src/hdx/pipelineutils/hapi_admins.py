@@ -38,13 +38,22 @@ def complete_admins(
             warnings.append(f"PCode unknown {adm_code}->''")
             return ""
 
+    def get_current_pcode(level: int, code: str) -> str | None:
+        # Current p-code for a current or legacy p-code, otherwise None
+        if not code:
+            return None
+        if code in admins[level].pcodes:
+            return code
+        return admins[level].convert_admin_pcode_length(countryiso3, code)
+
     def get_pcode_from_names(level: int) -> str | None:
         # Exact matching only, so that a wrong parent does not scope the
         # child lookup to the wrong area
         pcode = None
         for j in range(level + 1):
-            if adm_codes[j] in admins[j].pcodes:
-                pcode = adm_codes[j]
+            current_pcode = get_current_pcode(j, adm_codes[j])
+            if current_pcode:
+                pcode = current_pcode
             elif provider_adm_names[j]:
                 pcode, _ = admins[j].get_pcode(
                     countryiso3,
@@ -58,9 +67,15 @@ def complete_admins(
 
     for i, provider_adm_name in reversed(list(enumerate(provider_adm_names))):
         adm_code = adm_codes[i]
-        parent = admins[i].pcode_to_parent.get(adm_code)
+        parent = admins[i].pcode_to_parent.get(
+            get_current_pcode(i, adm_code) or adm_code
+        )
         if not parent and i > 0:
-            parent = adm_codes[i - 1] or get_pcode_from_names(i - 1) or ""
+            parent = (
+                get_current_pcode(i - 1, adm_codes[i - 1])
+                or get_pcode_from_names(i - 1)
+                or ""
+            )
         if not provider_adm_name:
             provider_adm_name = ""
             provider_adm_names[i] = ""
@@ -84,13 +99,17 @@ def complete_admins(
                         countryiso3, adm_code, parent=parent
                     )
                     if adj_adm_code:
-                        warnings.append(f"PCode length {adm_code}->{adj_adm_code}")
+                        is_legacy = admins[i].get_pcode_from_legacy(
+                            countryiso3, adm_code
+                        )
+                        if not is_legacy:
+                            warnings.append(f"PCode length {adm_code}->{adj_adm_code}")
                         adm_code = adj_adm_code
                     else:
                         adm_code = check_unknown_pcode(adm_code, pcode)
                 else:
                     adm_code = check_unknown_pcode(adm_code, pcode)
-            elif pcode and adm_code != pcode:
+            if pcode and adm_code != pcode:
                 if child:
                     warnings.append(f"PCode mismatch {adm_code}->{pcode} ({warntxt})")
                     adm_code = pcode

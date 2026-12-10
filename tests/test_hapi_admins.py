@@ -15,7 +15,8 @@ class TestAdmins:
         for i in range(2):
             admin = AdminLevel(admin_level=i + 1, retriever=reader)
             admin.setup_from_url(countryiso3s=(countryiso3,))
-            admin.load_pcode_formats()
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
             admins.append(admin)
 
         provider_adm_names = ["", ""]
@@ -30,69 +31,69 @@ class TestAdmins:
         assert warnings == []
 
         provider_adm_names = ["Kabul", ""]
-        adm_codes = ["AF01", ""]
+        adm_codes = ["AFG.001", ""]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", ""]
+        assert adm_codes == ["AFG.001", ""]
         assert adm_names == ["Kabul", ""]
         assert adm_level == 1
         assert warnings == []
 
         provider_adm_names = ["Kabul", ""]
-        adm_codes = ["AF01", "AF010X"]
+        adm_codes = ["AFG.001", "AF010X"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", ""]
+        assert adm_codes == ["AFG.001", ""]
         assert adm_names == ["Kabul", ""]
         assert adm_level == 1
         assert warnings == ["PCode unknown AF010X->''"]
 
         provider_adm_names = ["Kabal", "Paghman"]
-        adm_codes = ["AF01", "AF0102"]
+        adm_codes = ["AFG.001", "AFG.001.002"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Ghazni", "Qara Bagh"]
-        adm_codes = ["AF11", "AF1111"]
+        adm_codes = ["AFG.011", "AFG.011.011"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF11", "AF1111"]
-        assert adm_names == ["Ghazni", "Qara Bagh"]
+        assert adm_codes == ["AFG.011", "AFG.011.011"]
+        assert adm_names == ["Ghazni", "Qarabagh"]
         assert adm_level == 2
         assert warnings == []
 
         # There are two Qara Baghs!
         provider_adm_names = ["Kabul", "Qara Bagh"]
-        adm_codes = ["AF01", "AF0114"]
+        adm_codes = ["AFG.001", "AFG.001.014"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0114"]
-        assert adm_names == ["Kabul", "Qara Bagh"]
+        assert adm_codes == ["AFG.001", "AFG.001.014"]
+        assert adm_names == ["Kabul", "Qarabagh"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Kabul", "Qara Bagh"]
-        adm_codes = ["AF01", ""]
+        adm_codes = ["AFG.001", ""]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0114"]
-        assert adm_names == ["Kabul", "Qara Bagh"]
+        assert adm_codes == ["AFG.001", "AFG.001.014"]
+        assert adm_names == ["Kabul", "Qarabagh"]
         assert adm_level == 2
         assert warnings == []
 
@@ -102,122 +103,256 @@ class TestAdmins:
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0114"]
-        assert adm_names == ["Kabul", "Qara Bagh"]
+        assert adm_codes == ["AFG.001", "AFG.001.014"]
+        assert adm_names == ["Kabul", "Qarabagh"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Kabal", "Paghman"]
-        adm_codes = ["AF01", ""]
+        adm_codes = ["AFG.001", ""]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Kabul", "Paghman"]
-        adm_codes = ["AF01", "AF01XX"]
+        adm_codes = ["AFG.001", "AF01XX"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == ["PCode unknown AF01XX->AF0102 (provider_adm2_name)"]
+        assert warnings == ["PCode unknown AF01XX->AFG.001.002 (provider_adm2_name)"]
 
         provider_adm_names = ["Kabul", "Paghman"]
-        adm_codes = ["", "AF0102"]
+        adm_codes = ["", "AFG.001.002"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Kabul", "Paghman"]
-        adm_codes = ["AF0X", "AF0102"]
+        adm_codes = ["AF0X", "AFG.001.002"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == ["PCode unknown AF0X->AF01 (parent)"]
+        assert warnings == ["PCode unknown AF0X->AFG.001 (parent)"]
 
         provider_adm_names = ["Kabul", ""]
-        adm_codes = ["AF01", "AF0102"]
+        adm_codes = ["AFG.001", "AFG.001.002"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
         assert provider_adm_names == ["Kabul", ""]
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
         assert warnings == []
 
         provider_adm_names = ["Kabul", None]
-        adm_codes = ["AF01", None]
+        adm_codes = ["AFG.001", None]
         adm_names = [None, None]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", ""]
+        assert adm_codes == ["AFG.001", ""]
         assert adm_names == ["Kabul", ""]
         assert adm_level == 1
         assert warnings == []
 
         provider_adm_names = ["Kabul", "Paghman"]
-        adm_codes = ["AF02", "AF0102"]
+        adm_codes = ["AFG.002", "AFG.001.002"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == ["PCode mismatch AF02->AF01 (parent)"]
+        assert warnings == ["PCode mismatch AFG.002->AFG.001 (parent)"]
 
         provider_adm_names = ["Kabul", "Paghman"]
-        adm_codes = ["AF01", "AF0103"]
+        adm_codes = ["AFG.001", "AFG.001.003"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
         assert provider_adm_names == ["Kabul", "Paghman"]
-        assert adm_codes == ["AF01", "AF0103"]
+        assert adm_codes == ["AFG.001", "AFG.001.003"]
         assert adm_names == ["Kabul", "Chahar Asyab"]
         assert adm_level == 2
-        assert warnings == ["PCode mismatch AF0103 != Paghman"]
+        assert warnings == ["PCode mismatch AFG.001.003 != Paghman"]
 
         provider_adm_names = ["Kabal", "Paghman"]
-        adm_codes = ["AF01", "AFG0102"]
+        adm_codes = ["AFG.001", "AFG0102"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == ["PCode length AFG0102->AF0102"]
+        assert warnings == ["PCode length AFG0102->AFG.001.002"]
 
         provider_adm_names = ["Kabal", "Paghman"]
-        adm_codes = ["AF01", "AFG9999"]
+        adm_codes = ["AFG.001", "AFG9999"]
         adm_names = ["", ""]
         adm_level, warnings = complete_admins(
             admins, countryiso3, provider_adm_names, adm_codes, adm_names
         )
-        assert adm_codes == ["AF01", "AF0102"]
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
         assert adm_names == ["Kabul", "Paghman"]
         assert adm_level == 2
-        assert warnings == ["PCode unknown AFG9999->AF0102 (provider_adm2_name)"]
+        assert warnings == ["PCode unknown AFG9999->AFG.001.002 (provider_adm2_name)"]
+
+    def test_complete_admins_legacy(self, configuration):
+        countryiso3 = "AFG"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+
+        provider_adm_names = ["Kabul", "Paghman"]
+        adm_codes = ["AF01", "AF0102"]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["AFG.001", "AFG.001.002"]
+        assert adm_names == ["Kabul", "Paghman"]
+        assert adm_level == 2
+        assert warnings == []
+
+        # Legacy parent code scopes the name lookup of the child
+        provider_adm_names = ["Kabul", "Qarabagh"]
+        adm_codes = ["AF01", ""]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["AFG.001", "AFG.001.014"]
+        assert adm_names == ["Kabul", "Qarabagh"]
+        assert adm_level == 2
+        assert warnings == []
+
+    def test_complete_admins_legacy_parent_mismatch(self, configuration):
+        countryiso3 = "SOM"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+
+        # Legacy admin2 SO2401 (Baydhaba) is in SO24 (Bay), not SO25 (Bakool)
+        provider_adm_names = ["Bakool", "Baydhaba"]
+        adm_codes = ["SO25", "SO2401"]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["SOM.014", "SOM.014.001"]
+        assert adm_names == ["Bay", "Baydhaba"]
+        assert adm_level == 2
+        assert warnings == [
+            "PCode mismatch SOM.015->SOM.014 (parent)",
+        ]
+
+    def test_complete_admins_legacy_wrong_parent_code(self, configuration):
+        # The legacy admin2 code gives the parent, so the name is looked up
+        # under the right parent although the admin1 code is wrong
+        cases = [
+            (
+                "MLI",
+                ["Tombouctou", "Diré"],
+                ["ML11", "ML0603"],
+                ["MLI.006", "MLI.006.003"],
+                ["PCode mismatch MLI.011->MLI.006 (parent)"],
+            ),
+            (
+                "MOZ",
+                ["Cabo Delgado", "Palma"],
+                ["MZ01", "MZ0202"],
+                ["MOZ.002", "MOZ.002.002"],
+                [
+                    "PCode mismatch MOZ.002.002 != Palma",
+                    "PCode mismatch MOZ.001->MOZ.002 (parent)",
+                ],
+            ),
+            (
+                "SOM",
+                ["Middle Shabelle", "Heliwa"],
+                ["SO21", "SO2209"],
+                ["SOM.012", "SOM.012.009"],
+                [
+                    "PCode mismatch SOM.012.009 != Heliwa",
+                    "PCode mismatch SOM.011->SOM.012 (parent)",
+                ],
+            ),
+        ]
+        reader = Read.get_reader("hdx")
+        for countryiso3, names, codes, expected_codes, expected_warnings in cases:
+            admins = []
+            for i in range(2):
+                admin = AdminLevel(admin_level=i + 1, retriever=reader)
+                admin.setup_from_url(countryiso3s=(countryiso3,))
+                admin.load_legacy_pcodes()
+                admin.load_legacy_pcode_formats()
+                admins.append(admin)
+            adm_codes = list(codes)
+            adm_names = ["", ""]
+            _, warnings = complete_admins(
+                admins, countryiso3, list(names), adm_codes, adm_names
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
+    def test_complete_admins_length_parent_mismatch(self, configuration):
+        countryiso3 = "NGA"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+
+        # NG036013 (Nguru) is in NG036 (Yobe), not NGA008 (Borno)
+        provider_adm_names = ["Borno", "Nguru"]
+        adm_codes = ["NGA008", "NG036013"]
+        adm_names = ["", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, provider_adm_names, adm_codes, adm_names
+        )
+        assert adm_codes == ["NGA.036", "NGA.036.013"]
+        assert adm_names == ["Yobe", "Nguru"]
+        assert adm_level == 2
+        assert warnings == [
+            "PCode length NGA008->NGA.008",
+            "PCode mismatch NGA.008->NGA.036 (parent)",
+        ]
 
     def test_pad_admins(self):
         provider_adm_names = ["Kabul", "Paghman"]
