@@ -328,6 +328,65 @@ class TestAdmins:
             assert adm_codes == expected_codes
             assert warnings == expected_warnings
 
+    def test_complete_admins_ambiguous_undotted(self, configuration):
+        # These codes could be new p-codes without dots or legacy p-codes with a
+        # different country code eg. COL005001 is COL.005.001 (Tunja) or
+        # CO05001 (Medellín, COL.001.001)
+        cases = [
+            # admin1 name gives the parent, which decides the admin2 code
+            (
+                "COL",
+                ["Boyacá", ""],
+                ["COL005", "COL005001"],
+                ["COL.005", "COL.005.001"],
+                [
+                    "PCode length COL005001->COL.005.001",
+                    "PCode unknown COL005->COL.005 (parent)",
+                ],
+            ),
+            (
+                "COL",
+                ["Antioquia", ""],
+                ["COL005", "COL005001"],
+                ["COL.001", "COL.001.001"],
+                [
+                    "PCode length COL005001->COL.001.001",
+                    "PCode unknown COL005->COL.001 (parent)",
+                ],
+            ),
+            # both readings have the same parent, so the admin2 name decides
+            (
+                "AFG",
+                ["Balkh", "Shortepa"],
+                ["AFG.021", "AFG021011"],
+                ["AFG.021", "AFG.021.011"],
+                ["PCode unknown AFG021011->AFG.021.011 (provider_adm2_name)"],
+            ),
+            # nothing decides
+            (
+                "AFG",
+                ["", ""],
+                ["AFG.021", "AFG021011"],
+                ["AFG.021", ""],
+                ["PCode unknown AFG021011->''"],
+            ),
+        ]
+        reader = Read.get_reader("hdx")
+        for countryiso3, names, codes, expected_codes, expected_warnings in cases:
+            admins = []
+            for i in range(2):
+                admin = AdminLevel(admin_level=i + 1, retriever=reader)
+                admin.setup_from_url(countryiso3s=(countryiso3,))
+                admin.load_legacy_pcodes()
+                admin.load_legacy_pcode_formats()
+                admins.append(admin)
+            adm_codes = list(codes)
+            _, warnings = complete_admins(
+                admins, countryiso3, list(names), adm_codes, ["", ""]
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
     def test_complete_admins_length_parent_mismatch(self, configuration):
         countryiso3 = "NGA"
         admins = []
