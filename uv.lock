@@ -578,15 +578,11 @@ wheels = [
 
 [[package]]
 name = "hdx-python-country"
-version = "4.3.2"
-source = { registry = "https://pypi.org/simple" }
+version = "4.3.3.dev1"
+source = { git = "https://github.com/OCHA-DAP/hdx-python-country?branch=global-pcodes-new-format#0a31e47bdfd0cd90f15a29cbc902b6784e5e97a4" }
 dependencies = [
     { name = "hdx-python-utilities" },
     { name = "tenacity" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/e4/81/ef579bececdfac379b13a958408a069835683651a80eb46a0ce72523f5f9/hdx_python_country-4.3.2.tar.gz", hash = "sha256:ed092d24c2ad0269e167776b1d6587e10277bb960d14df2614dde8fe3c13e575", size = 572221, upload-time = "2026-12-09T04:20:53.556Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/e4/2d9370f45dde1a3cba5b78664d3cddd09562188f9e02b2fbd8c95d4aae23/hdx_python_country-4.3.2-py3-none-any.whl", hash = "sha256:a2d32deb2c00c5424ee0c456d18ea59753866b254a207041f338a85035867f08", size = 59005, upload-time = "2026-12-09T04:20:52.442Z" },
 ]
 
 [[package]]
@@ -614,7 +610,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "hdx-python-api", specifier = ">=6.7.8" },
-    { name = "hdx-python-country", specifier = ">=4.2.7" },
+    { name = "hdx-python-country", git = "https://github.com/OCHA-DAP/hdx-python-country?branch=global-pcodes-new-format" },
     { name = "hdx-python-utilities", specifier = ">=4.2.6" },
     { name = "mkapi", marker = "extra == 'docs'" },
 ]

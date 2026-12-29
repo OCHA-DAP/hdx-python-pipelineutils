@@ -76,6 +76,15 @@ packages = ["src/hdx"]
 allow-direct-references = true
 
 # ----------------------------------------------------------------------------
+# uv
+# ----------------------------------------------------------------------------
+
+# Temporary until hdx-python-country PR #104 is released. Then remove this and
+# raise the hdx-python-country floor in dependencies to that release.
+[tool.uv.sources]
+hdx-python-country = { git = "https://github.com/OCHA-DAP/hdx-python-country", branch = "global-pcodes-new-format" }
+
+# ----------------------------------------------------------------------------
 # Ruff (Linting & Formatting)
 # ----------------------------------------------------------------------------
 
