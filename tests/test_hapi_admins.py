@@ -341,7 +341,7 @@ class TestAdmins:
                 ["COL.005", "COL.005.001"],
                 [
                     "PCode length COL005001->COL.005.001",
-                    "PCode unknown COL005->COL.005 (parent)",
+                    "PCode ambiguous COL005 (COL.001 or COL.005)->COL.005 (parent)",
                 ],
             ),
             (
@@ -351,7 +351,7 @@ class TestAdmins:
                 ["COL.001", "COL.001.001"],
                 [
                     "PCode length COL005001->COL.001.001",
-                    "PCode unknown COL005->COL.001 (parent)",
+                    "PCode ambiguous COL005 (COL.001 or COL.005)->COL.001 (parent)",
                 ],
             ),
             # both readings have the same parent, so the admin2 name decides
@@ -360,7 +360,9 @@ class TestAdmins:
                 ["Balkh", "Shortepa"],
                 ["AFG.021", "AFG021011"],
                 ["AFG.021", "AFG.021.011"],
-                ["PCode unknown AFG021011->AFG.021.011 (provider_adm2_name)"],
+                [
+                    "PCode ambiguous AFG021011 (AFG.021.010 or AFG.021.011)->AFG.021.011 (provider_adm2_name)"
+                ],
             ),
             # nothing decides
             (
@@ -368,7 +370,7 @@ class TestAdmins:
                 ["", ""],
                 ["AFG.021", "AFG021011"],
                 ["AFG.021", ""],
-                ["PCode unknown AFG021011->''"],
+                ["PCode ambiguous AFG021011 (AFG.021.010 or AFG.021.011)->''"],
             ),
         ]
         reader = Read.get_reader("hdx")

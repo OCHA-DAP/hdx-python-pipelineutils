@@ -30,12 +30,17 @@ def complete_admins(
     child = None
     adm_level = len(provider_adm_names)
 
-    def check_unknown_pcode(adm_code: str, pcode: str) -> str:
+    def check_unknown_pcode(level: int, adm_code: str, pcode: str) -> str:
+        ambiguous_pcodes = admins[level].get_ambiguous_pcodes(countryiso3, adm_code)
+        if ambiguous_pcodes:
+            problem = f"PCode ambiguous {adm_code} ({' or '.join(ambiguous_pcodes)})"
+        else:
+            problem = f"PCode unknown {adm_code}"
         if pcode:
-            warnings.append(f"PCode unknown {adm_code}->{pcode} ({warntxt})")
+            warnings.append(f"{problem}->{pcode} ({warntxt})")
             return pcode
         else:
-            warnings.append(f"PCode unknown {adm_code}->''")
+            warnings.append(f"{problem}->''")
             return ""
 
     def get_current_pcode(level: int, code: str) -> str | None:
@@ -106,9 +111,9 @@ def complete_admins(
                             warnings.append(f"PCode length {adm_code}->{adj_adm_code}")
                         adm_code = adj_adm_code
                     else:
-                        adm_code = check_unknown_pcode(adm_code, pcode)
+                        adm_code = check_unknown_pcode(i, adm_code, pcode)
                 else:
-                    adm_code = check_unknown_pcode(adm_code, pcode)
+                    adm_code = check_unknown_pcode(i, adm_code, pcode)
             if pcode and adm_code != pcode:
                 if child:
                     warnings.append(f"PCode mismatch {adm_code}->{pcode} ({warntxt})")
