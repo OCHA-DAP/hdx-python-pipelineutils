@@ -1,4 +1,5 @@
 from hdx.location.adminlevel import AdminLevel
+from hdx.utilities.text import normalise
 
 
 def complete_admins(
@@ -13,6 +14,13 @@ def complete_admins(
     provider_adm_names to populate adm_codes with output of the admin level
     and warnings for unknown and mismatched p-codes. All provided lists
     should be of the same length.
+
+    If the code of the parent cannot be resolved, a name is only matched if it is
+    exact and unique in the country. Otherwise, there is a warning.
+
+    Call load_legacy_pcodes and load_legacy_pcode_formats on each AdminLevel
+    object first. Otherwise, legacy p-codes that have no translation or need their
+    length repaired can be read as the wrong current p-code.
 
     Args:
         admins: List of AdminLevel objects
@@ -47,31 +55,55 @@ def complete_admins(
             warnings.append(f"{problem}->''")
             return ""
 
-    def get_current_pcode(level: int, code: str) -> str | None:
-        # Current p-code for a current or legacy p-code, otherwise None
+    def get_current_pcode(
+        level: int, code: str, parent: str | None = None
+    ) -> str | None:
+        # Current p-code for a current or legacy p-code, otherwise None. parent
+        # decides between the readings of an ambiguous p-code
         if not code:
             return None
         if code in admins[level].pcodes:
             return code
-        return admins[level].convert_admin_pcode_length(countryiso3, code)
+        return admins[level].convert_admin_pcode_length(
+            countryiso3, code, parent=parent
+        )
+
+    def is_unresolved(level: int, parent: str | None) -> bool:
+        # Whether the parent of the given level is a code that is not a p-code
+        return bool(
+            level > 0 and parent and parent not in admins[level - 1].pcode_to_name
+        )
+
+    def get_pcode_from_name(
+        level: int, name: str, parent: str | None, fuzzy_match: bool
+    ) -> str | None:
+        pcode, _ = admins[level].get_pcode(
+            countryiso3, name, parent=parent, fuzzy_match=fuzzy_match
+        )
+        if pcode or not is_unresolved(level, parent):
+            return pcode
+        # The parent does not say which place is meant if the name is repeated
+        mapped_pcode = admins[level].get_name_mapped_pcode(countryiso3, name, None)
+        if mapped_pcode:
+            return get_current_pcode(level, mapped_pcode)
+        normalised_name = normalise(name)
+        parents = admins[level].name_parent_to_pcode.get(countryiso3, {})
+        matches = [x[normalised_name] for x in parents.values() if normalised_name in x]
+        return matches[0] if len(matches) == 1 else None
 
     def get_pcode_from_names(level: int) -> str | None:
         # Exact matching only, so that a wrong parent does not scope the
-        # child lookup to the wrong area
+        # child lookup to the wrong area. An unresolved code is returned as is
+        # (see is_unresolved)
         pcode = None
         for j in range(level + 1):
-            current_pcode = get_current_pcode(j, adm_codes[j])
-            if current_pcode:
-                pcode = current_pcode
-            elif provider_adm_names[j]:
-                pcode, _ = admins[j].get_pcode(
-                    countryiso3,
-                    provider_adm_names[j],
-                    parent=pcode,
-                    fuzzy_match=False,
+            current_pcode = get_current_pcode(j, adm_codes[j], parent=pcode)
+            if not current_pcode and provider_adm_names[j]:
+                current_pcode = get_pcode_from_name(
+                    j, provider_adm_names[j], pcode, False
                 )
-            else:
-                pcode = None
+            if current_pcode or adm_codes[j] or not is_unresolved(j, pcode):
+                pcode = current_pcode or adm_codes[j]
         return pcode
 
     for i, provider_adm_name in reversed(list(enumerate(provider_adm_names))):
@@ -80,11 +112,7 @@ def complete_admins(
             get_current_pcode(i, adm_code) or adm_code
         )
         if not parent and i > 0:
-            parent = (
-                get_current_pcode(i - 1, adm_codes[i - 1])
-                or get_pcode_from_names(i - 1)
-                or ""
-            )
+            parent = get_pcode_from_names(i - 1) or ""
         if not provider_adm_name:
             provider_adm_name = ""
             provider_adm_names[i] = ""
@@ -92,13 +120,12 @@ def complete_admins(
             pcode = admins[i + 1].pcode_to_parent.get(child)
             warntxt = "parent"
         elif provider_adm_name:
-            pcode, _ = admins[i].get_pcode(
-                countryiso3,
-                provider_adm_name,
-                parent=parent,
-                fuzzy_match=fuzzy_match,
-            )
+            pcode = get_pcode_from_name(i, provider_adm_name, parent, fuzzy_match)
             warntxt = f"provider_adm{i + 1}_name"
+            if not pcode and not adm_code and is_unresolved(i, parent):
+                warnings.append(
+                    f"Name unmatched {provider_adm_name} (unresolved parent {parent})"
+                )
         else:
             pcode = None
         if adm_code:

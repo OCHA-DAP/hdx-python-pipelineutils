@@ -442,6 +442,109 @@ class TestAdmins:
             assert adm_codes == expected_codes
             assert warnings == expected_warnings
 
+    def test_complete_admins_unresolved_parent(self, configuration):
+        # Qarabagh is in both Kabul and Ghazni, so it is not matched if the
+        # admin1 p-code cannot be resolved. Paghman is only in Kabul
+        cases = [
+            (
+                ["Kabal", "Qarabagh"],
+                ["AF99", ""],
+                ["AFG.001", ""],
+                [
+                    "Name unmatched Qarabagh (unresolved parent AF99)",
+                    "PCode unknown AF99->AFG.001 (provider_adm1_name)",
+                ],
+            ),
+            (
+                ["", "Qarabagh"],
+                ["AF0X", ""],
+                ["", ""],
+                [
+                    "Name unmatched Qarabagh (unresolved parent AF0X)",
+                    "PCode unknown AF0X->''",
+                ],
+            ),
+            (
+                ["", "Paghman"],
+                ["AF0X", ""],
+                ["AFG.001", "AFG.001.002"],
+                ["PCode unknown AF0X->AFG.001 (parent)"],
+            ),
+            # only exact names are matched
+            (
+                ["", "Paghmann"],
+                ["AF0X", ""],
+                ["", ""],
+                [
+                    "Name unmatched Paghmann (unresolved parent AF0X)",
+                    "PCode unknown AF0X->''",
+                ],
+            ),
+        ]
+        countryiso3 = "AFG"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+        for names, codes, expected_codes, expected_warnings in cases:
+            adm_codes = list(codes)
+            _, warnings = complete_admins(
+                admins, countryiso3, list(names), adm_codes, ["", ""]
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
+    def test_complete_admins_three_levels_ambiguous(self, configuration):
+        # COL005001 is COL.005.001 or COL.001.001 (legacy CO05001). The admin1
+        # p-code decides, which scopes the lookup of the admin3 name
+        countryiso3 = "COL"
+        admins = []
+        reader = Read.get_reader("hdx")
+        for i in range(2):
+            admin = AdminLevel(admin_level=i + 1, retriever=reader)
+            admin.setup_from_url(countryiso3s=(countryiso3,))
+            admin.load_legacy_pcodes()
+            admin.load_legacy_pcode_formats()
+            admins.append(admin)
+        admin = AdminLevel(admin_level=3)
+        admin.setup_from_iterable(
+            [
+                {
+                    "Location": countryiso3,
+                    "Admin Level": "3",
+                    "P-Code": f"{parent}.001",
+                    "Name": "Centro",
+                    "Parent P-Code": parent,
+                }
+                for parent in ("COL.005.001", "COL.009.001")
+            ]
+        )
+        admins.append(admin)
+
+        adm_codes = ["COL.005", "COL005001", ""]
+        adm_level, warnings = complete_admins(
+            admins, countryiso3, ["", "", "Centro"], adm_codes, ["", "", ""]
+        )
+        assert adm_codes == ["COL.005", "COL.005.001", "COL.005.001.001"]
+        assert adm_level == 3
+        assert warnings == ["PCode length COL005001->COL.005.001"]
+
+        # Centro is repeated. The unresolved admin1 p-code still applies if there
+        # is no information for admin2
+        adm_codes = ["CO0X", "", ""]
+        _, warnings = complete_admins(
+            admins, countryiso3, ["", "", "Centro"], adm_codes, ["", "", ""]
+        )
+        assert adm_codes == ["", "", ""]
+        assert warnings == [
+            "Name unmatched Centro (unresolved parent CO0X)",
+            "PCode unknown CO0X->''",
+        ]
+
     def test_complete_admins_length_parent_mismatch(self, configuration):
         countryiso3 = "NGA"
         admins = []
