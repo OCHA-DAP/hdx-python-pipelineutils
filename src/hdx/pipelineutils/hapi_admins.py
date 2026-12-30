@@ -31,9 +31,13 @@ def complete_admins(
     adm_level = len(provider_adm_names)
 
     def check_unknown_pcode(level: int, adm_code: str, pcode: str) -> str:
-        ambiguous_pcodes = admins[level].get_ambiguous_pcodes(countryiso3, adm_code)
+        admin = admins[level]
+        ambiguous_pcodes = admin.get_ambiguous_pcodes(countryiso3, adm_code)
+        legacy_pcode = admin.get_untranslatable_legacy_pcode(countryiso3, adm_code)
         if ambiguous_pcodes:
             problem = f"PCode ambiguous {adm_code} ({' or '.join(ambiguous_pcodes)})"
+        elif legacy_pcode:
+            problem = f"PCode untranslatable {adm_code} (legacy {legacy_pcode})"
         else:
             problem = f"PCode unknown {adm_code}"
         if pcode:

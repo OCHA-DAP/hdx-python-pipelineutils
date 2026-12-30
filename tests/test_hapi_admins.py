@@ -389,6 +389,59 @@ class TestAdmins:
             assert adm_codes == expected_codes
             assert warnings == expected_warnings
 
+    def test_complete_admins_untranslatable_legacy(self, configuration):
+        # Legacy p-codes missing from the Legacy P-Code column. DZA001 is legacy
+        # DZ001 (Adrar, now DZA.005), not DZA.001 (Ouled Djellal) without dots
+        cases = [
+            (
+                "DZA",
+                ["Adrar", ""],
+                ["DZA001", ""],
+                ["DZA.005", ""],
+                [
+                    "PCode untranslatable DZA001 (legacy DZ001)->DZA.005 (provider_adm1_name)"
+                ],
+            ),
+            (
+                "DZA",
+                ["", ""],
+                ["DZA001", ""],
+                ["", ""],
+                ["PCode untranslatable DZA001 (legacy DZ001)->''"],
+            ),
+            # exact legacy p-code
+            (
+                "EGY",
+                ["", ""],
+                ["", "EG0119"],
+                ["", ""],
+                ["PCode untranslatable EG0119 (legacy EG0119)->''"],
+            ),
+            # the admin1 p-code decides that this is a new p-code without dots
+            (
+                "EGY",
+                ["", ""],
+                ["EGY.001", "EGY001001"],
+                ["EGY.001", "EGY.001.001"],
+                ["PCode length EGY001001->EGY.001.001"],
+            ),
+        ]
+        reader = Read.get_reader("hdx")
+        for countryiso3, names, codes, expected_codes, expected_warnings in cases:
+            admins = []
+            for i in range(2):
+                admin = AdminLevel(admin_level=i + 1, retriever=reader)
+                admin.setup_from_url(countryiso3s=(countryiso3,))
+                admin.load_legacy_pcodes()
+                admin.load_legacy_pcode_formats()
+                admins.append(admin)
+            adm_codes = list(codes)
+            _, warnings = complete_admins(
+                admins, countryiso3, list(names), adm_codes, ["", ""]
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
     def test_complete_admins_length_parent_mismatch(self, configuration):
         countryiso3 = "NGA"
         admins = []
