@@ -498,6 +498,123 @@ class TestAdmins:
             assert adm_codes == expected_codes
             assert warnings == expected_warnings
 
+    def test_complete_admins_undotted_disagrees_with_name(self):
+        # Burundi went from 18 provinces to 5. BDI005002 was Bukinanyana in Cibitoke,
+        # but is Gishubi in Gitega if read as a new p-code without dots
+        countryiso3 = "BDI"
+        units = [
+            ("1", "BDI.002", "BI2", "Bujumbura", "BDI"),
+            ("1", "BDI.005", "BI5", "Gitega", "BDI"),
+            ("2", "BDI.002.002", "BI202", "Bukinanyana", "BDI.002"),
+            ("2", "BDI.005.002", "BI502", "Gishubi", "BDI.005"),
+            ("2", "BDI.005.006", "BI506", "Muramvya", "BDI.005"),
+        ]
+        rows = [
+            {
+                "Location": countryiso3,
+                "Admin Level": level,
+                "P-Code": pcode,
+                "Legacy P-Code": legacy_pcode,
+                "Name": name,
+                "Parent P-Code": parent,
+            }
+            for level, pcode, legacy_pcode, name, parent in units
+        ]
+
+        def get_admins(mappings):
+            admins = []
+            for i in range(2):
+                admin = AdminLevel({"admin_name_mappings": mappings}, admin_level=i + 1)
+                admin.setup_from_iterable(rows)
+                admins.append(admin)
+            return admins
+
+        rejected_admin1 = "PCode rejected BDI005 (BDI.005 is Gitega)"
+        cases = [
+            # the name is unique so it is used instead
+            (
+                ["Cibitoke", "Bukinanyana"],
+                ["BDI005", "BDI005002"],
+                ["BDI.002", "BDI.002.002"],
+                [
+                    "PCode rejected BDI005002 (BDI.005.002 is Gishubi)->BDI.002.002 (provider_adm2_name)",
+                    f"{rejected_admin1}->BDI.002 (parent)",
+                ],
+            ),
+            # Rugombo no longer exists
+            (
+                ["Cibitoke", "Rugombo"],
+                ["BDI005", "BDI005006"],
+                ["", ""],
+                [
+                    "PCode rejected BDI005006 (BDI.005.006 is Muramvya)->''",
+                    f"{rejected_admin1}->''",
+                ],
+            ),
+            # no admin2 name, but the admin1 name disagrees
+            (
+                ["Cibitoke", ""],
+                ["BDI005", "BDI005002"],
+                ["", ""],
+                [
+                    "PCode rejected BDI005002 (BDI.005.002 is Gishubi)->''",
+                    f"{rejected_admin1}->''",
+                ],
+            ),
+            # names agree or there are none
+            (
+                ["GITEGA", "Gishubi"],
+                ["BDI005", "BDI005002"],
+                ["BDI.005", "BDI.005.002"],
+                [
+                    "PCode length BDI005002->BDI.005.002",
+                    "PCode length BDI005->BDI.005",
+                ],
+            ),
+            (
+                ["", ""],
+                ["BDI005", "BDI005002"],
+                ["BDI.005", "BDI.005.002"],
+                [
+                    "PCode length BDI005002->BDI.005.002",
+                    "PCode length BDI005->BDI.005",
+                ],
+            ),
+            # dotted and legacy p-codes are not checked
+            (
+                ["Cibitoke", "Other"],
+                ["BI5", "BDI.005.002"],
+                ["BDI.005", "BDI.005.002"],
+                [],
+            ),
+        ]
+        admins = get_admins({})
+        for names, codes, expected_codes, expected_warnings in cases:
+            adm_codes = list(codes)
+            _, warnings = complete_admins(
+                admins,
+                countryiso3,
+                list(names),
+                adm_codes,
+                ["", ""],
+                fuzzy_match=False,
+            )
+            assert adm_codes == expected_codes
+            assert warnings == expected_warnings
+
+        # a mapped name agrees whether mapped to a current or legacy p-code
+        for pcode in ("BDI.005", "BI5"):
+            adm_codes = ["BDI005", ""]
+            _, warnings = complete_admins(
+                get_admins({"BDI|Kitega": pcode}),
+                countryiso3,
+                ["Kitega", ""],
+                adm_codes,
+                ["", ""],
+            )
+            assert adm_codes == ["BDI.005", ""]
+            assert warnings == ["PCode length BDI005->BDI.005"]
+
     def test_complete_admins_three_levels_ambiguous(self, configuration):
         # COL005001 is COL.005.001 or COL.001.001 (legacy CO05001). The admin1
         # p-code decides, which scopes the lookup of the admin3 name

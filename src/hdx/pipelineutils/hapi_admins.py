@@ -18,6 +18,9 @@ def complete_admins(
     If the code of the parent cannot be resolved, a name is only matched if it is
     exact and unique in the country. Otherwise, there is a warning.
 
+    A current p-code without dots eg. BDI005002 is only accepted if it agrees with
+    the name in the row (if any), since it can be from an older set of p-codes.
+
     Call load_legacy_pcodes and load_legacy_pcode_formats on each AdminLevel
     object first. Otherwise, legacy p-codes that have no translation or need their
     length repaired can be read as the wrong current p-code.
@@ -42,10 +45,14 @@ def complete_admins(
         admin = admins[level]
         ambiguous_pcodes = admin.get_ambiguous_pcodes(countryiso3, adm_code)
         legacy_pcode = admin.get_untranslatable_legacy_pcode(countryiso3, adm_code)
+        rejected_pcode = get_rejected_pcode(level, adm_code)
         if ambiguous_pcodes:
             problem = f"PCode ambiguous {adm_code} ({' or '.join(ambiguous_pcodes)})"
         elif legacy_pcode:
             problem = f"PCode untranslatable {adm_code} (legacy {legacy_pcode})"
+        elif rejected_pcode:
+            rejected_name = admin.pcode_to_name[rejected_pcode]
+            problem = f"PCode rejected {adm_code} ({rejected_pcode} is {rejected_name})"
         else:
             problem = f"PCode unknown {adm_code}"
         if pcode:
@@ -55,6 +62,40 @@ def complete_admins(
             warnings.append(f"{problem}->''")
             return ""
 
+    def get_rejected_pcode(level: int, code: str) -> str | None:
+        # The p-code that a code without dots reads as if the row's names disagree
+        if not code or "." in code:
+            return None
+        admin = admins[level]
+        pcode = admin.convert_new_pcode(countryiso3, code)
+        if not pcode or admin.get_pcode_from_legacy(countryiso3, code):
+            return None
+        name = provider_adm_names[level]
+        if not name:
+            # No name to check so rely on the parent's
+            if level > 0 and get_rejected_pcode(level - 1, adm_codes[level - 1]):
+                return pcode
+            return None
+        if normalise(name) == normalise(admin.pcode_to_name[pcode]):
+            return None
+        mapped_pcode = admin.get_name_mapped_pcode(
+            countryiso3, name, admin.pcode_to_parent.get(pcode)
+        )
+        if mapped_pcode and pcode in (
+            mapped_pcode,
+            admin.get_pcode_from_legacy(countryiso3, mapped_pcode),
+        ):
+            return None
+        return pcode
+
+    def convert_code(level: int, code: str, parent: str | None) -> str | None:
+        pcode = admins[level].convert_admin_pcode_length(
+            countryiso3, code, parent=parent
+        )
+        if pcode and pcode == get_rejected_pcode(level, code):
+            return None
+        return pcode
+
     def get_current_pcode(
         level: int, code: str, parent: str | None = None
     ) -> str | None:
@@ -62,11 +103,9 @@ def complete_admins(
         # decides between the readings of an ambiguous p-code
         if not code:
             return None
-        if code in admins[level].pcodes:
+        if code in admins[level].pcode_to_name:
             return code
-        return admins[level].convert_admin_pcode_length(
-            countryiso3, code, parent=parent
-        )
+        return convert_code(level, code, parent)
 
     def is_unresolved(level: int, parent: str | None) -> bool:
         # Whether the parent of the given level is a code that is not a p-code
@@ -85,7 +124,9 @@ def complete_admins(
         # The parent does not say which place is meant if the name is repeated
         mapped_pcode = admins[level].get_name_mapped_pcode(countryiso3, name, None)
         if mapped_pcode:
-            return get_current_pcode(level, mapped_pcode)
+            if mapped_pcode in admins[level].pcode_to_name:
+                return mapped_pcode
+            return admins[level].convert_admin_pcode_length(countryiso3, mapped_pcode)
         normalised_name = normalise(name)
         parents = admins[level].name_parent_to_pcode.get(countryiso3, {})
         matches = [x[normalised_name] for x in parents.values() if normalised_name in x]
@@ -129,11 +170,9 @@ def complete_admins(
         else:
             pcode = None
         if adm_code:
-            if adm_code not in admins[i].pcodes:
+            if adm_code not in admins[i].pcode_to_name:
                 if admins[i].looks_like_pcode(adm_code):
-                    adj_adm_code = admins[i].convert_admin_pcode_length(
-                        countryiso3, adm_code, parent=parent
-                    )
+                    adj_adm_code = convert_code(i, adm_code, parent)
                     if adj_adm_code:
                         is_legacy = admins[i].get_pcode_from_legacy(
                             countryiso3, adm_code
