@@ -561,7 +561,7 @@ class TestAdmins:
                     f"{rejected_admin1}->''",
                 ],
             ),
-            # names agree or there are none
+            # names agree
             (
                 ["GITEGA", "Gishubi"],
                 ["BDI005", "BDI005002"],
@@ -571,14 +571,21 @@ class TestAdmins:
                     "PCode length BDI005->BDI.005",
                 ],
             ),
+            # no names to check
             (
                 ["", ""],
                 ["BDI005", "BDI005002"],
-                ["BDI.005", "BDI.005.002"],
+                ["", ""],
                 [
-                    "PCode length BDI005002->BDI.005.002",
-                    "PCode length BDI005->BDI.005",
+                    "PCode rejected BDI005002 (BDI.005.002 is Gishubi)->''",
+                    f"{rejected_admin1}->''",
                 ],
+            ),
+            (
+                ["", ""],
+                ["BI5", "BDI.005.002"],
+                ["BDI.005", "BDI.005.002"],
+                [],
             ),
             # dotted and legacy p-codes are not checked
             (

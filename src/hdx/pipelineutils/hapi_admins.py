@@ -19,7 +19,8 @@ def complete_admins(
     exact and unique in the country. Otherwise, there is a warning.
 
     A current p-code without dots eg. BDI005002 is only accepted if it agrees with
-    the name in the row (if any), since it can be from an older set of p-codes.
+    the name in the row, since it can be from an older set of p-codes. If the row has
+    no names, it is only accepted if the row has the current p-code of its parent.
 
     Call load_legacy_pcodes and load_legacy_pcode_formats on each AdminLevel
     object first. Otherwise, legacy p-codes that have no translation or need their
@@ -72,6 +73,12 @@ def complete_admins(
             return None
         name = provider_adm_names[level]
         if not name:
+            if not any(provider_adm_names):
+                # Only a current p-code of the parent can confirm it
+                parent = admin.pcode_to_parent.get(pcode)
+                if level > 0 and adm_codes[level - 1] == parent:
+                    return None
+                return pcode
             # No name to check so rely on the parent's
             if level > 0 and get_rejected_pcode(level - 1, adm_codes[level - 1]):
                 return pcode

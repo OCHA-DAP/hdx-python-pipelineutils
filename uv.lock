@@ -578,8 +578,8 @@ wheels = [
 
 [[package]]
 name = "hdx-python-country"
-version = "4.3.3.dev9"
-source = { git = "https://github.com/OCHA-DAP/hdx-python-country?branch=global-pcodes-new-format#1a0f4c94be36f752c2104edaa3b50ad07327bdeb" }
+version = "4.3.3.dev10"
+source = { git = "https://github.com/OCHA-DAP/hdx-python-country?branch=global-pcodes-new-format#dea15a59d7c062fce53bfc1d97bbb606058ddb53" }
 dependencies = [
     { name = "hdx-python-utilities" },
     { name = "tenacity" },
